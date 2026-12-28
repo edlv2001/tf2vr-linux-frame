@@ -16,7 +16,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 REPO_RAW="https://raw.githubusercontent.com/CircuitLord/CircuitLordVRModInstaller"
-MANIFEST_URL="$REPO_RAW/main/manifest-v3.json"
+MANIFEST_URL="$REPO_RAW/main/manifest-v4.json"
 APPID=1237970
 TOOL_NAME="Proton-TF2VR"
 MMDEVAPI="files/lib/wine/x86_64-windows/mmdevapi.dll"
@@ -433,12 +433,12 @@ print(t["version"], t["url"], t["sha256"], m["installer"]["commit"])' <<<"$manif
   [ -n "${commit:-}" ] || die "couldn't read the Titanfall 2 VR entry from $MANIFEST_URL"
 
   # Northstar is pinned in the official installer's source, read it from the same release
-  source=$(curl -fsSL "$REPO_RAW/$commit/src/Installer/Installers/Titanfall2Installer.cs") \
+  source=$(curl -fsSL "$REPO_RAW/$commit/src/titanfall.rs") \
     || die "couldn't read the official installer's Northstar pin"
-  ns_version=$(sed -n 's/.*NorthstarVersion = "\([^"]*\)".*/\1/p' <<<"$source")
-  ns_url=$(sed -n 's/.*NorthstarUrl = "\([^"]*\)".*/\1/p' <<<"$source")
-  ns_sha=$(sed -n 's/.*NorthstarSha256 = "\([^"]*\)".*/\1/p' <<<"$source")
-  [ -n "$ns_version" ] && [ -n "$ns_url" ] && [ -n "$ns_sha" ] || die "couldn't find the Northstar pin in Titanfall2Installer.cs"
+  ns_version=$(sed -n 's/.*NORTHSTAR_VERSION: &str = "\([^"]*\)".*/\1/p' <<<"$source")
+  ns_url=$(sed -n 's/.*NORTHSTAR_URL: &str = "\([^"]*\)".*/\1/p' <<<"$source")
+  ns_sha=$(sed -n 's/.*NORTHSTAR_SHA256: &str = "\([^"]*\)".*/\1/p' <<<"$source")
+  [ -n "$ns_version" ] && [ -n "$ns_url" ] && [ -n "$ns_sha" ] || die "couldn't find the Northstar pin in titanfall.rs"
 
   local wanted="mod=$mod_version northstar=$ns_version"
   if [ "$FORCE" = 0 ] && [ "$(cat "$STATE/version" 2>/dev/null)" = "$wanted" ] && core_files_present; then
@@ -482,13 +482,15 @@ if bad:
 PY
   ok "game assets built and verified"
 
-  # Same layout as Titanfall2Installer.Install(); the vanilla Titanfall2.exe is never touched
+  # Same layout as install_into() in the official titanfall.rs; the vanilla Titanfall2.exe is never touched
   : > "$WORK/files.txt"
   place "$WORK/ns/NorthstarLauncher.exe" Titanfall2VRLauncher.exe
   place_tree "$WORK/ns/R2Northstar" TF2VR
   place "$WORK/mod/Titanfall2VR.dll" TF2VR/plugins/Titanfall2VR.dll
   place "$WORK/mod/xr_probe.exe" TF2VR/tools/xr_probe.exe
   place "$WORK/mod/crash_monitor.exe" TF2VR/tools/crash_monitor.exe
+  # Steam playtime support; older packages don't have it
+  [ ! -f "$WORK/mod/steam_api64.dll" ] || place "$WORK/mod/steam_api64.dll" TF2VR/tools/steam_api64.dll
   place "$WORK/mod/launch.json" TF2VR/tools/launch.json
   place_tree "$WORK/mod/mods" TF2VR/mods
   place_tree "$WORK/assets" TF2VR
