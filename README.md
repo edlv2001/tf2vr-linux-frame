@@ -84,8 +84,8 @@ Switch Titanfall 2 back to your old Proton in Steam (Properties → Compatibilit
 
 ### What does `install.sh` actually do?
 
-It follows the official installer (`Titanfall2Installer.cs`) step by step:
-- It reads the current mod release from CircuitLord's `manifest-v3.json`, and the Northstar version the official installer pins at that release.
+It follows the official installer (`src/titanfall.rs`) step by step:
+- It reads the current mod release from CircuitLord's `manifest-v4.json`, and the Northstar version the official installer pins at that release.
 - It downloads both and checks their SHA-256 checksums.
 - It runs the mod's own `asset_patcher.exe` under Proton, which builds the mod's game assets from your game files, then checks every file it built.
 - It lays the files out the same way: Northstar and the mod in `Titanfall2/TF2VR`, and `Titanfall2VRLauncher.exe` next to the game. `Titanfall2.exe` is never touched.
